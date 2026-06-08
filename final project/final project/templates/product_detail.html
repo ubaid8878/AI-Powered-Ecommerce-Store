@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Aura AI | {{ product.title }}{% endblock %}
+
+{% block content %}
+<!-- Back to Dashboard -->
+<div style="margin-bottom: 2rem;">
+    <a href="{% url 'dashboard' %}" class="nav-link" style="display: flex; align-items: center; gap: 8px;">
+        <i class="fa-solid fa-arrow-left"></i> Back to Boutique Store
+    </a>
+</div>
+
+<div class="detail-container">
+    <!-- Image Panel -->
+    <div class="detail-img-panel">
+        {% if product.image_url %}
+            <img src="{{ product.image_url }}" alt="{{ product.title }}" class="detail-img">
+        {% else %}
+            <div style="font-size: 6rem; color: var(--text-muted);"><i class="fa-solid fa-box-open"></i></div>
+        {% endif %}
+    </div>
+    
+    <!-- Info Panel -->
+    <div class="detail-info-panel">
+        <span class="product-category" style="font-size: 0.9rem; margin-bottom: 0.75rem;">{{ product.category }}</span>
+        <h1 style="font-size: 2.8rem; line-height: 1.2; font-weight: 800; margin-bottom: 1rem; color: white;">{{ product.title }}</h1>
+        
+        <div style="display: flex; gap: 1.5rem; align-items: center; margin-bottom: 1.5rem;">
+            <div style="color: #fbbf24; font-weight: 700; display: flex; align-items: center; gap: 4px; font-size: 1.1rem;">
+                <i class="fa-solid fa-star"></i> {{ product.rating }}
+            </div>
+            <div style="color: var(--text-muted); font-size: 0.9rem;">
+                ({{ product.review_count }} verified reviews)
+            </div>
+        </div>
+        
+        <div style="margin-bottom: 2rem;">
+            <span style="font-size: 2.2rem; font-weight: 800; color: white;">Rs. {{ product.price }}</span>
+        </div>
+        
+        <!-- AI Summary Block -->
+        {% if product.ai_summary %}
+            <div class="ai-badge">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> AI-Generated Summary
+            </div>
+            <div class="ai-summary-box">
+                <p style="color: var(--text-main); font-style: italic; font-size: 0.95rem; line-height: 1.6;">"{{ product.ai_summary }}"</p>
+            </div>
+        {% endif %}
+        
+        <div style="margin-bottom: 2.5rem;">
+            <h3 style="color: white; margin-bottom: 0.5rem; font-size: 1.1rem;">Product Description</h3>
+            <p style="color: var(--text-muted); line-height: 1.6; font-size: 0.95rem;">{{ product.description }}</p>
+        </div>
+        
+        <div style="display: flex; gap: 1rem; align-items: center; margin-bottom: 2rem;">
+            {% if product.stock > 0 %}
+                <a href="{% url 'cart_add' product.id %}" class="nav-btn btn-primary" style="padding: 1rem 2.5rem; font-size: 1rem; display: flex; align-items: center; gap: 10px;">
+                    <i class="fa-solid fa-cart-plus"></i> Add to Cart
+                </a>
+                <span style="color: var(--success); font-weight: 600; font-size: 0.9rem;">
+                    <i class="fa-solid fa-circle-check" style="margin-right: 6px;"></i> In Stock ({{ product.stock }} units available)
+                </span>
+            {% else %}
+                <button class="nav-btn btn-secondary" style="padding: 1rem 2.5rem; font-size: 1rem; cursor: not-allowed; opacity: 0.6;" disabled>
+                    Out of Stock
+                </button>
+                <span style="color: var(--error); font-weight: 600; font-size: 0.9rem;">
+                    <i class="fa-solid fa-triangle-exclamation" style="margin-right: 6px;"></i> Unavailable
+                </span>
+            {% endif %}
+        </div>
+        
+        {% if product.tags %}
+            <div>
+                <h4 style="color: var(--text-muted); font-size: 0.85rem; text-transform: uppercase; margin-bottom: 0.5rem;">Product Tags</h4>
+                <div class="tag-list">
+                    {% for tag in product.tags %}
+                        <span class="tag-badge">#{{ tag }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Recommendations Section -->
+{% if recommendations %}
+    <div class="section-title" style="margin-top: 6rem;">You Might Also Need</div>
+    <div class="products-grid">
+        {% for item in recommendations %}
+            <div class="product-card glass-card">
+                <div class="product-image-container">
+                    {% if item.image_url %}
+                        <img src="{{ item.image_url }}" alt="{{ item.title }}" class="product-image">
+                    {% else %}
+                        <div style="font-size: 3rem; color: var(--text-muted);"><i class="fa-solid fa-couch"></i></div>
+                    {% endif %}
+                </div>
+                <div class="product-info">
+                    <span class="product-category">{{ item.category }}</span>
+                    <a href="{% url 'product_detail' item.id %}" class="product-title">{{ item.title }}</a>
+                    <div class="product-footer">
+                        <span class="product-price">Rs. {{ item.price }}</span>
+                        <a href="{% url 'product_detail' item.id %}" class="nav-btn btn-secondary" style="padding: 0.4rem 1rem; font-size: 0.85rem;">View</a>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+{% endblock %}

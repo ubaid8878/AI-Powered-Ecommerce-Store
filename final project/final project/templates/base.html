@@ -1,0 +1,41 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Aura AI | Next-Gen E-Commerce{% endblock %}</title>
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <!-- Navbar -->
+    <nav>
+        <a href="{% if is_logged_in %}{% url 'dashboard' %}{% else %}{% url 'landing_page' %}{% endif %}" class="nav-brand">
+            <i class="fa-solid fa-wand-magic-sparkles" style="margin-right: 8px;"></i>AURA AI
+        </a>
+        
+        <div class="nav-links">
+            {% if is_logged_in %}
+                <a href="{% url 'dashboard' %}" class="nav-link"><i class="fa-solid fa-house"></i> Store</a>
+                <a href="{% url 'profile' %}" class="nav-link"><i class="fa-solid fa-circle-user"></i> Profile & Cart</a>
+                <a href="{% url 'logout' %}" class="nav-btn btn-secondary"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+            {% else %}
+                <a href="{% url 'landing_page' %}" class="nav-link">Home</a>
+                <a href="{% url 'auth_view' %}?tab=login" class="nav-link">Login</a>
+                <a href="{% url 'auth_view' %}?tab=signup" class="nav-btn btn-primary">Sign Up</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

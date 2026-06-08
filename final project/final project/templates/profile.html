@@ -1,0 +1,281 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Aura AI | Profile & Cart{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 2rem;">
+    <h1 style="font-size: 2rem; color: white;">Personal Dashboard</h1>
+    <p style="color: var(--text-muted);">Manage your purchases, orders, and seller store products.</p>
+</div>
+
+{% if error %}
+    <div class="alert alert-error">
+        <i class="fa-solid fa-triangle-exclamation" style="margin-right: 8px;"></i>{{ error }}
+    </div>
+{% endif %}
+{% if success %}
+    <div class="alert alert-success">
+        <i class="fa-solid fa-circle-check" style="margin-right: 8px;"></i>{{ success }}
+    </div>
+{% endif %}
+
+<!-- Tabs Navigation -->
+<div class="profile-tabs-nav">
+    <button class="profile-tab-btn active" id="tab-btn-cart" onclick="switchProfileTab('cart')">
+        <i class="fa-solid fa-cart-shopping" style="margin-right: 6px;"></i>My Cart
+    </button>
+    <button class="profile-tab-btn" id="tab-btn-orders" onclick="switchProfileTab('orders')">
+        <i class="fa-solid fa-clock-rotate-left" style="margin-right: 6px;"></i>Order History
+    </button>
+    <button class="profile-tab-btn" id="tab-btn-seller" onclick="switchProfileTab('seller')">
+        <i class="fa-solid fa-store" style="margin-right: 6px;"></i>Seller Dashboard
+    </button>
+</div>
+
+<!-- Tab: Cart -->
+<div class="profile-tab-content active" id="content-cart">
+    {% if cart_items %}
+        <div class="cart-list">
+            {% for item in cart_items %}
+                <div class="cart-item glass-panel">
+                    <div class="cart-item-info">
+                        {% if item.product.image_url %}
+                            <img src="{{ item.product.image_url }}" alt="{{ item.product.title }}" class="cart-item-img">
+                        {% else %}
+                            <div class="cart-item-img" style="display: flex; align-items: center; justify-content: center; background: #141b2c; font-size: 1.5rem; color: var(--text-muted);">
+                                <i class="fa-solid fa-bag-shopping"></i>
+                            </div>
+                        {% endif %}
+                        <div>
+                            <h3 style="color: white; font-size: 1.1rem; margin-bottom: 4px;">{{ item.product.title }}</h3>
+                            <p style="color: var(--secondary); font-size: 0.9rem; font-weight: 600;">Rs. {{ item.product.price }}</p>
+                            <p style="color: var(--text-dark); font-size: 0.8rem; margin-top: 4px;">Category: {{ item.product.category }}</p>
+                        </div>
+                    </div>
+                    
+                    <div style="display: flex; align-items: center; gap: 2rem;">
+                        <!-- Quantity Update Form -->
+                        <form method="POST" action="{% url 'cart_update' item.product.id %}" class="cart-qty-form">
+                            {% csrf_token %}
+                            <label style="color: var(--text-muted); font-size: 0.85rem;">Qty:</label>
+                            <input type="number" name="quantity" value="{{ item.quantity }}" min="1" max="{{ item.product.stock }}" class="qty-input" onchange="this.form.submit()">
+                        </form>
+                        
+                        <div style="text-align: right; min-width: 120px;">
+                            <p style="color: white; font-weight: 700;">Rs. {{ item.subtotal }}</p>
+                        </div>
+                        
+                        <a href="{% url 'cart_remove' item.product.id %}" style="color: var(--error); font-size: 1.2rem; cursor: pointer; text-decoration: none;" title="Remove item">
+                            <i class="fa-regular fa-trash-can"></i>
+                        </a>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+        
+        <div class="cart-summary glass-panel">
+            <div class="cart-summary-row">
+                <span style="color: var(--text-muted); font-size: 1.1rem; font-weight: 500;">Grand Total:</span>
+                <span style="color: white;">Rs. {{ cart_total }}</span>
+            </div>
+            <a href="{% url 'cart_checkout' %}" class="nav-btn btn-primary" style="display: inline-block; padding: 0.8rem 2rem; font-size: 1rem;">
+                <i class="fa-solid fa-wallet" style="margin-right: 8px;"></i>Proceed to Checkout
+            </a>
+        </div>
+    {% else %}
+        <div class="glass-panel" style="text-align: center; padding: 4rem; color: var(--text-muted);">
+            <i class="fa-solid fa-cart-flatbed-empty" style="font-size: 3.5rem; margin-bottom: 1.5rem; color: var(--text-dark);"></i>
+            <h2>Your cart is currently empty</h2>
+            <p style="margin-top: 0.5rem; margin-bottom: 1.5rem;">Explore our store and let Aura recommend you amazing solutions.</p>
+            <a href="{% url 'dashboard' %}" class="nav-btn btn-primary">Go Shopping</a>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Tab: Order History -->
+<div class="profile-tab-content" id="content-orders">
+    {% if orders %}
+        <div class="orders-list">
+            {% for order in orders %}
+                <div class="order-card glass-panel">
+                    <div class="order-header">
+                        <div>
+                            <span class="order-title">Order Ref: #{{ order.id_str }}</span>
+                            <p style="color: var(--text-muted); font-size: 0.8rem; margin-top: 4px;">Placed on: {{ order.date }}</p>
+                        </div>
+                        <div style="text-align: right;">
+                            <span style="background: rgba(16, 185, 129, 0.1); border: 1px solid var(--success); color: var(--success); padding: 0.25rem 0.6rem; border-radius: 8px; font-size: 0.8rem; font-weight: 700;">{{ order.status }}</span>
+                            <p style="color: white; font-weight: 700; font-size: 1.1rem; margin-top: 4px;">Rs. {{ order.total_price }}</p>
+                        </div>
+                    </div>
+                    
+                    <div class="order-items-list">
+                        {% for item in order.formatted_items %}
+                            <div style="display: flex; justify-content: space-between; font-size: 0.9rem; padding: 0.25rem 0;">
+                                <span style="color: var(--text-muted);">{{ item.title }} <strong style="color: white;">x{{ item.quantity }}</strong></span>
+                                <span style="color: white;">Rs. {{ item.price }}</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="glass-panel" style="text-align: center; padding: 4rem; color: var(--text-muted);">
+            <i class="fa-solid fa-receipt" style="font-size: 3.5rem; margin-bottom: 1.5rem; color: var(--text-dark);"></i>
+            <h2>No orders found</h2>
+            <p style="margin-top: 0.5rem;">Purchase items in your cart to see order logs here.</p>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Tab: Seller Dashboard -->
+<div class="profile-tab-content" id="content-seller">
+    <div style="margin-bottom: 2rem;">
+        <h2 style="font-size: 1.5rem; color: white; margin-bottom: 4px;">List a New Product</h2>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">Upload custom files and configure details below.</p>
+    </div>
+
+    <!-- Product Creation Form -->
+    <form method="POST" action="{% url 'profile' %}" enctype="multipart/form-data" class="seller-form glass-panel" style="padding: 2rem;">
+        {% csrf_token %}
+        <input type="hidden" name="add_product" value="1">
+        
+        <div class="auth-form-group">
+            <label for="prod-title">Product Title *</label>
+            <input type="text" id="prod-title" name="title" class="form-input" required placeholder="e.g. Modern Office Chair">
+        </div>
+        
+        <div class="auth-form-group">
+            <label for="prod-category">Category *</label>
+            <select id="prod-category" name="category" class="form-input" required>
+                <option value="chair">Chair</option>
+                <option value="laptop">Laptop</option>
+                <option value="mobile">Mobile</option>
+                <option value="monitor">Monitor</option>
+            </select>
+        </div>
+        
+        <div class="auth-form-group">
+            <label for="prod-price">Price (Rs.) *</label>
+            <input type="number" id="prod-price" name="price" step="0.01" class="form-input" required placeholder="8500">
+        </div>
+        
+        <div class="auth-form-group">
+            <label for="prod-stock">Stock Count *</label>
+            <input type="number" id="prod-stock" name="stock" class="form-input" required placeholder="10">
+        </div>
+
+        <div class="auth-form-group form-full-width">
+            <label for="prod-tags">Tags (comma-separated)</label>
+            <input type="text" id="prod-tags" name="tags" class="form-input" placeholder="wooden, office, ergonomic">
+        </div>
+        
+        <div class="auth-form-group form-full-width">
+            <label for="prod-desc">Description *</label>
+            <textarea id="prod-desc" name="description" class="form-input" rows="4" required placeholder="Detailed specifications or selling points..."></textarea>
+        </div>
+        
+        <!-- File input choose with visual preview -->
+        <div class="auth-form-group form-full-width">
+            <label>Product Image *</label>
+            <div class="file-input-wrapper">
+                <i class="fa-solid fa-cloud-arrow-up" style="font-size: 2rem; color: var(--secondary); margin-bottom: 0.5rem;"></i>
+                <p style="color: white; font-weight: 600;">Drag file here or click to upload</p>
+                <p style="color: var(--text-muted); font-size: 0.8rem; margin-top: 4px;">Supports JPG, PNG or WebP</p>
+                <input type="file" id="prod-image" name="image" required accept="image/*" onchange="previewImage(event)">
+                <center><img id="preview-img" class="image-preview" src="#" alt="Preview"></center>
+            </div>
+        </div>
+        
+        <div class="form-full-width">
+            <button type="submit" class="nav-btn btn-primary" style="width: 100%; padding: 0.9rem;">
+                <i class="fa-solid fa-plus-circle" style="margin-right: 8px;"></i>List Product in Store
+            </button>
+        </div>
+    </form>
+
+    <div style="margin-top: 4rem; margin-bottom: 1.5rem;">
+        <h2 style="font-size: 1.5rem; color: white;">Your Listed Products</h2>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">Manage inventory items listed under your seller profile.</p>
+    </div>
+
+    {% if seller_products %}
+        <div class="products-grid">
+            {% for product in seller_products %}
+            <div class="product-card glass-card">
+                <div class="product-image-container">
+                    {% if product.image_url %}
+                        <img src="{{ product.image_url }}" alt="{{ product.title }}" class="product-image">
+                    {% else %}
+                        <div style="font-size: 3rem; color: var(--text-muted);"><i class="fa-solid fa-tag"></i></div>
+                    {% endif %}
+                </div>
+                <div class="product-info">
+                    <span class="product-category">{{ product.category }}</span>
+                    <a href="{% url 'product_detail' product.id %}" class="product-title">{{ product.title }}</a>
+                    <p class="product-desc">{{ product.description }}</p>
+                    <div class="product-footer">
+                        <span class="product-price">Rs. {{ product.price }}</span>
+                        <span style="color: var(--text-muted); font-size: 0.85rem; font-weight: 600;">Stock: {{ product.stock }}</span>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="glass-panel" style="text-align: center; padding: 4rem; color: var(--text-muted);">
+            <i class="fa-solid fa-store-slash" style="font-size: 3.5rem; margin-bottom: 1.5rem; color: var(--text-dark);"></i>
+            <h2>No items listed yet</h2>
+            <p style="margin-top: 0.5rem;">Fill out the form above to add products to the store.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // --- Profile Tabs System ---
+    function switchProfileTab(tabName) {
+        // Toggle Buttons active
+        document.querySelectorAll('.profile-tab-btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        document.getElementById('tab-btn-' + tabName).classList.add('active');
+        
+        // Toggle Contents active
+        document.querySelectorAll('.profile-tab-content').forEach(content => {
+            content.classList.remove('active');
+        });
+        document.getElementById('content-' + tabName).classList.add('active');
+        
+        // Update URL hash for bookmarking
+        window.location.hash = tabName;
+    }
+
+    // Handle initial hash check if present
+    window.addEventListener('DOMContentLoaded', () => {
+        const hash = window.location.hash.replace('#', '');
+        if (['cart', 'orders', 'seller'].includes(hash)) {
+            switchProfileTab(hash);
+        }
+    });
+
+    // --- Image Upload Preview ---
+    function previewImage(event) {
+        const input = event.target;
+        const reader = new FileReader();
+        
+        reader.onload = function(){
+            const preview = document.getElementById('preview-img');
+            preview.src = reader.result;
+            preview.style.display = 'block';
+        };
+        
+        if (input.files && input.files[0]) {
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+</script>
+{% endblock %}

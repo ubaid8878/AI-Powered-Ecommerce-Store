@@ -1,0 +1,371 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Aura AI | Dashboard & Store{% endblock %}
+
+{% block content %}
+<div class="dashboard-header">
+    <div style="flex-shrink: 0;">
+        <h1 style="font-size: 2rem; color: white;">Boutique Store</h1>
+        <p style="color: var(--text-muted);">Welcome back, <strong style="color: var(--secondary);">{{ username }}</strong></p>
+    </div>
+    
+    <!-- AI Search Bar -->
+    <div class="search-container">
+        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+        <input type="text" id="ai-search" class="search-input" placeholder="Explain what you need... e.g. laptop under 100k or office chairs">
+        <span class="search-ai-tag"><i class="fa-solid fa-wand-magic-sparkles" style="margin-right: 4px;"></i>AI Powered</span>
+    </div>
+
+    <!-- Right Actions -->
+    <div style="display: flex; gap: 1rem; align-items: center;">
+        <a href="{% url 'profile' %}" class="nav-btn btn-secondary" style="position: relative; display: flex; align-items: center; gap: 8px;">
+            <i class="fa-solid fa-cart-shopping"></i> Cart
+            {% if cart_count > 0 %}
+                <span style="background: var(--primary); color: white; padding: 0.15rem 0.5rem; font-size: 0.75rem; border-radius: 20px; font-weight: 700;">{{ cart_count }}</span>
+            {% endif %}
+        </a>
+    </div>
+</div>
+
+<!-- Search Results Indicator -->
+<div id="search-indicator" style="display: none; margin-bottom: 2rem; align-items: center; justify-content: space-between; padding: 1rem; border-radius: 12px; background: rgba(6, 182, 212, 0.05); border: 1px solid rgba(6, 182, 212, 0.15);">
+    <p style="color: var(--text-main); font-size: 0.95rem;">
+        <i class="fa-solid fa-wand-magic-sparkles" style="color: var(--secondary); margin-right: 8px;"></i>
+        AI found <strong id="search-count" style="color: var(--secondary);">0</strong> products matching: <em id="search-term" style="color: white;">""</em>
+    </p>
+    <button onclick="clearSearch()" class="nav-btn btn-secondary" style="padding: 0.3rem 0.8rem; font-size: 0.8rem;">Reset View</button>
+</div>
+
+<!-- Category selector -->
+<div class="categories-container">
+    <div class="category-chip active" id="cat-all" onclick="filterCategory('all')">All Products</div>
+    {% for cat in categories %}
+        <div class="category-chip" id="cat-{{ cat }}" onclick="filterCategory('{{ cat }}')">{{ cat|title }}</div>
+    {% endfor %}
+</div>
+
+<!-- Grid Products -->
+<div class="products-grid" id="products-grid">
+    {% for product in products %}
+    <div class="product-card glass-card" data-category="{{ product.category }}">
+        <div class="product-image-container">
+            {% if product.image_url %}
+                <img src="{{ product.image_url }}" alt="{{ product.title }}" class="product-image">
+            {% else %}
+                <div style="font-size: 3rem; color: var(--text-muted);"><i class="fa-solid fa-bag-shopping"></i></div>
+            {% endif %}
+            <div class="product-rating">
+                <i class="fa-solid fa-star"></i> {{ product.rating }}
+            </div>
+        </div>
+        <div class="product-info">
+            <span class="product-category">{{ product.category }}</span>
+            <a href="{% url 'product_detail' product.id %}" class="product-title">{{ product.title }}</a>
+            <p class="product-desc">{{ product.description }}</p>
+            <div class="product-footer">
+                <span class="product-price">Rs. {{ product.price }}</span>
+                
+                {% if product.stock > 0 %}
+                    <a href="{% url 'cart_add' product.id %}" class="nav-btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.85rem; display: flex; align-items: center; gap: 6px;">
+                        <i class="fa-solid fa-cart-plus"></i> Add
+                    </a>
+                {% else %}
+                    <span style="color: var(--error); font-size: 0.85rem; font-weight: 700;">Out of Stock</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Chat Toggle Button -->
+<button class="chat-toggle-btn" onclick="toggleChat()" title="Chat with Aura AI">
+    <i class="fa-solid fa-comments"></i>
+</button>
+
+<!-- Chatbot Side Panel -->
+<div class="chatbot-panel glass-panel" id="chatbot-panel">
+    <div class="chat-header">
+        <div class="chat-title">
+            <div class="chat-status-dot"></div>
+            <div>
+                <h3 style="font-size: 1rem; color: white; display: flex; align-items: center; gap: 6px; letter-spacing: -0.01em;">
+                    Aura Assistant
+                </h3>
+            </div>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center;">
+            <button onclick="loadChatHistory()" class="nav-btn btn-secondary" style="padding: 0.3rem 0.6rem; font-size: 0.75rem;" title="Load Previous Chat History">
+                <i class="fa-solid fa-clock-rotate-left"></i> History
+            </button>
+            <button onclick="clearChat()" class="nav-btn btn-secondary" style="padding: 0.3rem 0.6rem; font-size: 0.75rem; color: var(--error); border-color: rgba(239, 68, 68, 0.2);" title="Clear Chat Logs">
+                <i class="fa-solid fa-trash"></i> Clear
+            </button>
+            <button class="chat-close-btn" onclick="toggleChat()" style="margin-left: 8px;"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+    </div>
+
+    <!-- Chat Messages Scroll -->
+    <div class="chat-messages" id="chat-messages">
+        <div class="chat-message ai">
+            Hello! I am Aura, your personal AI shopping assistant. Explain your needs or describes a problem you're trying to solve (e.g. <em>"I need a comfortable chair for working long hours"</em>), and I will recommend products directly from our catalog.
+        </div>
+    </div>
+
+    <!-- Chat Input Form -->
+    <div class="chat-input-area">
+        <input type="text" id="chat-input" class="chat-input" placeholder="Describe what you need..." onkeypress="handleChatKey(event)">
+        <button class="chat-send-btn" onclick="sendMessage()"><i class="fa-solid fa-paper-plane"></i></button>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // --- Dashboard Category Filter ---
+    function filterCategory(category) {
+        // Toggle Active state on chips
+        document.querySelectorAll('.category-chip').forEach(chip => {
+            chip.classList.remove('active');
+        });
+        
+        const selectedChip = document.getElementById('cat-' + category) || document.getElementById('cat-all');
+        selectedChip.classList.add('active');
+        
+        // Filter cards
+        document.querySelectorAll('.product-card').forEach(card => {
+            if (category === 'all' || card.getAttribute('data-category') === category) {
+                card.style.display = 'flex';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+    }
+
+    // --- AI-Powered Search ---
+    const searchInput = document.getElementById('ai-search');
+    searchInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            performSearch();
+        }
+    });
+
+    function performSearch() {
+        const query = searchInput.value.trim();
+        if (!query) {
+            clearSearch();
+            return;
+        }
+
+        // Show loading indicator
+        const grid = document.getElementById('products-grid');
+        grid.style.opacity = '0.5';
+
+        fetch(`/api/search/?q=${encodeURIComponent(query)}`)
+            .then(res => res.json())
+            .then(data => {
+                grid.style.opacity = '1';
+                grid.innerHTML = ''; // Clear items
+
+                if (data.products && data.products.length > 0) {
+                    data.products.forEach(p => {
+                        const card = document.createElement('div');
+                        card.className = 'product-card glass-card';
+                        card.setAttribute('data-category', p.category);
+
+                        const imageHTML = p.image_url 
+                            ? `<img src="${p.image_url}" alt="${p.title}" class="product-image">`
+                            : `<div style="font-size: 3rem; color: var(--text-muted);"><i class="fa-solid fa-bag-shopping"></i></div>`;
+
+                        const btnHTML = p.stock > 0
+                            ? `<a href="/cart/add/${p.id}/" class="nav-btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.85rem; display: flex; align-items: center; gap: 6px;">
+                                <i class="fa-solid fa-cart-plus"></i> Add
+                               </a>`
+                            : `<span style="color: var(--error); font-size: 0.85rem; font-weight: 700;">Out of Stock</span>`;
+
+                        card.innerHTML = `
+                            <div class="product-image-container">
+                                ${imageHTML}
+                                <div class="product-rating">
+                                    <i class="fa-solid fa-star"></i> ${p.rating}
+                                </div>
+                            </div>
+                            <div class="product-info">
+                                <span class="product-category">${p.category}</span>
+                                <a href="/product/${p.id}/" class="product-title">${p.title}</a>
+                                <p class="product-desc">${p.description}</p>
+                                <div class="product-footer">
+                                    <span class="product-price">Rs. ${p.price}</span>
+                                    ${btnHTML}
+                                </div>
+                            </div>
+                        `;
+                        grid.appendChild(card);
+                    });
+                    
+                    // Show search details bar
+                    document.getElementById('search-indicator').style.display = 'flex';
+                    document.getElementById('search-count').innerText = data.products.length;
+                    document.getElementById('search-term').innerText = `"${query}"`;
+                } else {
+                    grid.innerHTML = `<div style="grid-column: span 3; text-align: center; padding: 4rem; color: var(--text-muted);">
+                        <i class="fa-solid fa-circle-question" style="font-size: 3rem; margin-bottom: 1rem; color: var(--text-dark);"></i>
+                        <h3>No products found</h3>
+                        <p>Try describing your request differently or search for another item.</p>
+                    </div>`;
+                    
+                    document.getElementById('search-indicator').style.display = 'flex';
+                    document.getElementById('search-count').innerText = 0;
+                    document.getElementById('search-term').innerText = `"${query}"`;
+                }
+            })
+            .catch(err => {
+                console.error("Search error:", err);
+                grid.style.opacity = '1';
+            });
+    }
+
+    function clearSearch() {
+        searchInput.value = '';
+        document.getElementById('search-indicator').style.display = 'none';
+        
+        // Reload page to bring back all items
+        window.location.reload();
+    }
+
+    // --- Side Chatbot Panel ---
+    function toggleChat() {
+        const panel = document.getElementById('chatbot-panel');
+        panel.classList.toggle('open');
+    }
+
+    function clearChat() {
+        if (!confirm("Are you sure you want to clear your chat history?")) return;
+        
+        fetch('/api/chat/clear/', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}'
+            }
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                const chatBox = document.getElementById('chat-messages');
+                chatBox.innerHTML = `
+                    <div class="chat-message ai">
+                        Hello! I am Aura, your personal AI shopping assistant. Explain your needs or describe a problem you're trying to solve (e.g. <em>"I need a comfortable chair for working long hours"</em>), and I will recommend products directly from our catalog.
+                    </div>
+                `;
+            }
+        })
+        .catch(err => {
+            console.error("Error clearing chat:", err);
+        });
+    }
+
+    function handleChatKey(e) {
+        if (e.key === 'Enter') {
+            sendMessage();
+        }
+    }
+
+    function formatMarkdownLinks(text) {
+        // Convert [Product Title](/product/chair_1/) - Rs. 8500 to dynamic links
+        const regex = /\[([^\]]+)\]\(([^)]+)\)/g;
+        return text.replace(regex, '<a href="$2">$1</a>');
+    }
+
+    function loadChatHistory() {
+        const chatBox = document.getElementById('chat-messages');
+        
+        fetch('/api/chat/')
+            .then(res => res.json())
+            .then(data => {
+                if (data.history && data.history.length > 0) {
+                    // Keep default welcome message and append history
+                    chatBox.innerHTML = `
+                        <div class="chat-message ai">
+                            Hello! I am Aura, your personal AI shopping assistant. Explain your needs or describe a problem you're trying to solve (e.g. <em>"I need a comfortable chair for working long hours"</em>), and I will recommend products directly from our catalog.
+                        </div>
+                    `;
+                    
+                    data.history.forEach(msg => {
+                        const sender = msg.sender === 'user' ? 'user' : 'ai';
+                        const bubble = document.createElement('div');
+                        bubble.className = `chat-message ${sender}`;
+                        bubble.innerHTML = formatMarkdownLinks(msg.text);
+                        chatBox.appendChild(bubble);
+                    });
+                    
+                    // Scroll to bottom
+                    chatBox.scrollTop = chatBox.scrollHeight;
+                }
+            });
+    }
+
+    function sendMessage() {
+        const input = document.getElementById('chat-input');
+        const text = input.value.trim();
+        if (!text) return;
+
+        input.value = ''; // Clear input
+        
+        const chatBox = document.getElementById('chat-messages');
+        
+        // 1. Add User bubble
+        const userBubble = document.createElement('div');
+        userBubble.className = 'chat-message user';
+        userBubble.innerText = text;
+        chatBox.appendChild(userBubble);
+        
+        // 2. Add loader bubble
+        const loaderBubble = document.createElement('div');
+        loaderBubble.className = 'chat-message ai';
+        loaderBubble.id = 'ai-loader';
+        loaderBubble.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Aura is thinking...`;
+        chatBox.appendChild(loaderBubble);
+        
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+        // 3. Post data
+        fetch('/api/chat/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({ message: text })
+        })
+        .then(res => res.json())
+        .then(data => {
+            // Remove loader bubble
+            const loader = document.getElementById('ai-loader');
+            if (loader) loader.remove();
+
+            // Append AI answer
+            if (data.reply) {
+                const aiBubble = document.createElement('div');
+                aiBubble.className = 'chat-message ai';
+                aiBubble.innerHTML = formatMarkdownLinks(data.reply);
+                chatBox.appendChild(aiBubble);
+            }
+            
+            chatBox.scrollTop = chatBox.scrollHeight;
+        })
+        .catch(err => {
+            const loader = document.getElementById('ai-loader');
+            if (loader) loader.remove();
+            
+            const errorBubble = document.createElement('div');
+            errorBubble.className = 'chat-message ai';
+            errorBubble.style.borderColor = 'var(--error)';
+            errorBubble.innerText = "Apologies, I encountered an connection error. Let's try again.";
+            chatBox.appendChild(errorBubble);
+            
+            chatBox.scrollTop = chatBox.scrollHeight;
+        });
+    }
+</script>
+{% endblock %}

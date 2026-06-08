@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+
+{% block title %}Aura AI | Enter Boutique{% endblock %}
+
+{% block content %}
+<div class="auth-container glass-panel">
+    <div class="auth-tabs">
+        <div class="auth-tab active" id="tab-login" onclick="switchTab('login')">Login</div>
+        <div class="auth-tab" id="tab-signup" onclick="switchTab('signup')">Sign Up</div>
+    </div>
+
+    {% if error %}
+        <div class="alert alert-error">
+            <i class="fa-solid fa-triangle-exclamation" style="margin-right: 8px;"></i>{{ error }}
+        </div>
+    {% endif %}
+    {% if success %}
+        <div class="alert alert-success">
+            <i class="fa-solid fa-circle-check" style="margin-right: 8px;"></i>{{ success }}
+        </div>
+    {% endif %}
+
+    <!-- Login Form -->
+    <form id="form-login" method="POST" action="{% url 'auth_view' %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="login">
+        
+        <div class="auth-form-group">
+            <label for="login_id">Username or Email</label>
+            <input type="text" id="login_id" name="login_id" class="form-input" required autocomplete="username" placeholder="Enter username or email">
+        </div>
+        
+        <div class="auth-form-group">
+            <label for="password_login">Password</label>
+            <input type="password" id="password_login" name="password" class="form-input" required autocomplete="current-password" placeholder="••••••••">
+        </div>
+        
+        <button type="submit" class="nav-btn btn-primary auth-btn">Enter Store</button>
+    </form>
+
+    <!-- Sign Up Form -->
+    <form id="form-signup" method="POST" action="{% url 'auth_view' %}" style="display: none;">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="signup">
+        
+        <div class="auth-form-group">
+            <label for="username_signup">Username</label>
+            <input type="text" id="username_signup" name="username" class="form-input" required autocomplete="off" placeholder="Create username">
+        </div>
+        
+        <div class="auth-form-group">
+            <label for="email_signup">Email Address</label>
+            <input type="email" id="email_signup" name="email" class="form-input" required autocomplete="off" placeholder="yourname@example.com">
+        </div>
+        
+        <div class="auth-form-group">
+            <label for="password_signup">Password</label>
+            <input type="password" id="password_signup" name="password" class="form-input" required autocomplete="new-password" placeholder="Min. 8 characters">
+        </div>
+        
+        <button type="submit" class="nav-btn btn-primary auth-btn">Create Account</button>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function switchTab(type) {
+        const tabLogin = document.getElementById('tab-login');
+        const tabSignup = document.getElementById('tab-signup');
+        const formLogin = document.getElementById('form-login');
+        const formSignup = document.getElementById('form-signup');
+        
+        if (type === 'login') {
+            tabLogin.classList.add('active');
+            tabSignup.classList.remove('active');
+            formLogin.style.display = 'block';
+            formSignup.style.display = 'none';
+        } else {
+            tabLogin.classList.remove('active');
+            tabSignup.classList.add('active');
+            formLogin.style.display = 'none';
+            formSignup.style.display = 'block';
+        }
+    }
+
+    // Auto switch tab based on URL query param (?tab=signup)
+    window.addEventListener('DOMContentLoaded', () => {
+        const params = new URLSearchParams(window.location.search);
+        const tab = params.get('tab');
+        if (tab === 'signup') {
+            switchTab('signup');
+        } else {
+            switchTab('login');
+        }
+    });
+</script>
+{% endblock %}

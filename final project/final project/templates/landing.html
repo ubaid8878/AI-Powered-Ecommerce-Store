@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Aura AI - Next Generation E-Commerce{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="hero-content">
+        <span class="hero-tag">Powered by OpenRouter AI</span>
+        <h1>Explore E-Commerce Guided by Intelligence</h1>
+        <p>Aura is not just an online store. Chat with our context-aware shopping assistant to find products tailored to your problems, or search utilizing conversational natural language queries.</p>
+        <div class="hero-actions">
+            {% if is_logged_in %}
+                <a href="{% url 'dashboard' %}" class="nav-btn btn-primary">Go to Dashboard</a>
+            {% else %}
+                <a href="{% url 'auth_view' %}?tab=login" class="nav-btn btn-secondary">Login</a>
+                <a href="{% url 'auth_view' %}?tab=signup" class="nav-btn btn-primary">Sign Up Now</a>
+            {% endif %}
+        </div>
+
+    </div>
+    <div class="hero-visual">
+        <div class="floating-glow"></div>
+        <div class="hero-card-display glass-card">
+            <div>
+                <i class="fa-solid fa-brain" style="font-size: 2.5rem; color: var(--secondary); margin-bottom: 1.5rem;"></i>
+                <h2 style="font-size: 1.8rem; margin-bottom: 1rem; color: white;">Aura Assistant</h2>
+                <p style="color: var(--text-muted); font-size: 0.95rem; line-height: 1.6;">"I need a highly portable machine for coding on flights under 120k..."</p>
+            </div>
+            <div style="border-top: 1px solid var(--glass-border); padding-top: 1.5rem;">
+                <p style="color: var(--secondary); font-weight: 700; font-size: 0.85rem; text-transform: uppercase;">Realtime Recommendation</p>
+                <p style="color: white; margin-top: 0.25rem; font-weight: 600;">ASUS VivoBook Ultra Slim - Rs. 95,000</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="section-title">Special Features</div>
+<div class="features-grid">
+    <div class="feature-card glass-panel">
+        <div class="feature-icon"><i class="fa-solid fa-comments"></i></div>
+        <h3>45% Side Chatbot</h3>
+        <p>Toggle a panel that covers 45% of your screen. Ask questions, troubleshoot issues, or explain your needs to discover real-time store products recommended specifically for you.</p>
+    </div>
+    <div class="feature-card glass-panel">
+        <div class="feature-icon"><i class="fa-solid fa-magnifying-glass-chart"></i></div>
+        <h3>AI-Generated Search</h3>
+        <p>Type statements like "gaming monitor under 35000" or "comfortable wooden chairs" and our AI parses it into structured queries to find matching products.</p>
+    </div>
+    <div class="feature-card glass-panel">
+        <div class="feature-icon"><i class="fa-solid fa-store"></i></div>
+        <h3>Seller Platform</h3>
+        <p>Add your own products with custom titles, images, stock count, and tags, making them instantly available for search and suggestions.</p>
+    </div>
+</div>
+
+{% if featured_products %}
+<div class="section-title">Featured Products</div>
+<div class="products-grid">
+    {% for product in featured_products %}
+    <div class="product-card glass-card">
+        <div class="product-image-container">
+            {% if product.image_url %}
+                <img src="{{ product.image_url }}" alt="{{ product.title }}" class="product-image">
+            {% else %}
+                <div style="font-size: 3rem; color: var(--text-muted);"><i class="fa-solid fa-couch"></i></div>
+            {% endif %}
+            <div class="product-rating">
+                <i class="fa-solid fa-star"></i> {{ product.rating }}
+            </div>
+        </div>
+        <div class="product-info">
+            <span class="product-category">{{ product.category }}</span>
+            <a href="{% url 'product_detail' product.id %}" class="product-title">{{ product.title }}</a>
+            <p class="product-desc">{{ product.description }}</p>
+            <div class="product-footer">
+                <span class="product-price">Rs. {{ product.price }}</span>
+                <a href="{% url 'product_detail' product.id %}" class="nav-btn btn-secondary" style="padding: 0.4rem 1rem; font-size: 0.85rem;">View</a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endblock %}
